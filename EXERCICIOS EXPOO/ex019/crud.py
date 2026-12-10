@@ -22,17 +22,18 @@ def criar_banco():
 
 def cadastro_em_massa():
     cad_pessoas = [
-        ("1", "Gustavo", "1.84"),
-        ("2", "Gabriela", "1.63"),
-        ("3", "Pedro", "2.02"),
-        ("4", "Mariana", "1.72"),
+        (1, "Gustavo", 1.84),
+        (2, "Gabriela", 1.63),
+        (3, "Pedro", 2.02),
+        (4, "Mariana", 1.72),
     ]
     try:
         with sqlite3.connect(NOME_BANCO) as db:
             cur = db.cursor()
-            cur.executemany("INSERT INTO pessoas (cod, nome, altura) VALUES (?, ?, ?)", cad_pessoas)
+            cur.executemany("INSERT OR IGNORE INTO pessoas (cod, nome, altura) VALUES (?, ?, ?)", cad_pessoas)
     except sqlite3.Error as erro:
-        print("[ERRO] Falha ao fazer cadastro em massa")
+        print(f"[ERRO] Falha ao fazer cadastro em massa: {erro}")
+
 
 def cadastrar_pessoa() -> bool:
     print("\n ==== NOVO CADASTRO DE PESSOA ==== ")
@@ -64,7 +65,27 @@ def cadastrar_pessoa() -> bool:
 
 
 def listar_pessoa() -> bool:
-    pass
+    try:
+        with sqlite3.connect(NOME_BANCO) as db:
+            cur = db.cursor()
+            cur.execute("SELECT cod, nome, altura FROM pessoas ORDER BY nome;")
+            primeiro = cur.fetchone()
+            if not primeiro:
+                print("\n[INFO] Nenhuma pessoa cadastrada!")
+                return True
+            print(f'\n' + "=" * 45)
+            print(f'{"CÓDIGO":<6}{"NOME":<28}{"ALTURA":>8}')
+            print(f'{"-" * 45}')
+
+            VCOD, V_NOME, V_ALTURA = primeiro
+            print(f"{VCOD:<6}{V_NOME:<28}{V_ALTURA:>8}m")
+            for VCOD, V_NOME, V_ALTURA in cur.fetchall():
+                print(f"{VCOD:<6}{V_NOME:<28}{V_ALTURA:>8}m")
+            print('' + "=" * 45)
+            return True
+    except sqlite3.Error as erro:
+        print(f"[ERRO] Falha ao listar pessoas: {erro}")
+        return False
 
 
 def atualizar_pessoa() -> bool:
@@ -76,5 +97,30 @@ def excluir_pessoa() -> bool:
 
 
 def buscar_pessoa() -> bool:
-    pass
+    print("\n --- Busca de pessoa por nome --- ")
+    termo = input("Digite o nome ou parte do nome da pessoa: ").strip()
+    if not termo:
+        print("[ERRO] O termo de busca é um campo obrigatorio!")
+        return False
+    try:
+        with sqlite3.connect(NOME_BANCO) as db:
+            cur = db.cursor()
+            cur.execute("SELECT cod, nome, altura FROM pessoas WHERE nome LIKE ? "
+                        "ORDER BY nome;", (f"%{termo}%",))
+            primeiro = cur.fetchone()
+            if not primeiro:
+                print("\n[INFO] Nenhuma pessoa cadastrada!")
+                return True
+            print(f'\n' + "=" * 45)
+            print(f'{"CÓDIGO":<6}{"NOME":<28}{"ALTURA":>8}')
+            print(f'{"-" * 45}')
 
+            VCOD, V_NOME, V_ALTURA = primeiro
+            print(f"{VCOD:<6}{V_NOME:<28}{V_ALTURA:>8}m")
+            for VCOD, V_NOME, V_ALTURA in cur.fetchall():
+                print(f"{VCOD:<6}{V_NOME:<28}{V_ALTURA:>8}m")
+            print('' + "=" * 45)
+            return True
+    except sqlite3.Error as erro:
+        print(f"[ERRO] Falha ao buscar pessoa: {erro}")
+        return False
