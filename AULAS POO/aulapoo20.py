@@ -38,6 +38,7 @@ Tema: O "R" de Read (Listar e Buscar Pessoas com Python e SQLite)
 """
 
 import sqlite3
+from rich import print, inspect
 
 # --- EXEMPLOS PRÁTICOS DE SINTAXE DA AULA 20 ---
 
@@ -61,3 +62,5 @@ def exemplo_queries_read(caminho_banco: str, termo_busca: str):
         )
         resultados = cur.fetchall()
         return resultados
+
+inspect(exemplo_queries_read, all=True)
