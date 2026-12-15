@@ -89,7 +89,44 @@ def listar_pessoa() -> bool:
 
 
 def atualizar_pessoa() -> bool:
-    pass
+    print("--- ATUALIZAR DADOS CADASTRAIS ---")
+    listar_pessoa()
+    entrada_cod = input("Informe o codigo da pessoa a ser atualizada: ").strip()
+    if not entrada_cod.isdigit():
+        print("[ERRO] codigo invalido")
+        return False
+    vcod = int(entrada_cod)
+    try:
+        with sqlite3.connect(NOME_BANCO) as db:
+            cur = db.cursor()
+            cur.execute("SELECT nome, altura FROM pessoas WHERE cod = ?;", (vcod,))
+            pessoas = cur.fetchone()
+            if not pessoas:
+                print(f"[ERRO] Nenhuma pessoa encontrada com o código {vcod}.")
+                return False
+            vnome, valtura = pessoas
+            print("[Alerta] Pressione [ENTER] sem digitar nada para manter o valor atual.")
+            nnome = input(f"Nome [{vnome}]: ").strip()
+            if not nnome:
+                nnome = vnome
+            naltura = input(f"Altura [{valtura:.2f}]: ").strip().replace(",", ".")
+            if not naltura:
+                naltura = valtura
+            else:
+                try:
+                    naltura = float(naltura)
+                    if naltura <= 0.30 or naltura >= 3.00:
+                        print("[ERRO] A altura deve ser um valor entre 0.30 e 3.00 metros!")
+                        return False
+                except ValueError:
+                    print("[ERRO] A altura deve ser um valor numérico!")
+                    return False
+            cur.execute("UPDATE pessoas SET nome = ?, altura = ? WHERE cod = ?;", (nnome, naltura, vcod))
+            print(f"Cadastro de {nnome} atualizado com sucesso!")
+            return True
+    except sqlite3.Error as erro:
+        print(f"[ERRO] Falha ao atualizar pessoa: {erro}")
+        return False
 
 
 def excluir_pessoa() -> bool:
